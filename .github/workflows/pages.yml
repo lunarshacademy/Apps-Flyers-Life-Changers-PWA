@@ -33,3 +33,11 @@ jobs:
           grep -q 'manifest.webmanifest' /tmp/flyers-index.html
           curl --fail --location --retry 5 "${PAGE_URL}app.js" -o /dev/null
           curl --fail --location --retry 5 "${PAGE_URL}sw.js" -o /dev/null
+
+      - name: Tester le lancement mobile et le mode hors ligne
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          node tests/hosted.cjs

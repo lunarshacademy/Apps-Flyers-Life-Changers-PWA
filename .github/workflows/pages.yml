@@ -13,7 +13,9 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: github-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
@@ -21,3 +23,13 @@ jobs:
         with:
           path: site
       - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Vérifier le site publié
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          echo "URL publiée : $PAGE_URL"
+          curl --fail --location --retry 8 --retry-delay 10 "$PAGE_URL" -o /tmp/flyers-index.html
+          grep -q 'manifest.webmanifest' /tmp/flyers-index.html
+          curl --fail --location --retry 5 "${PAGE_URL}app.js" -o /dev/null
+          curl --fail --location --retry 5 "${PAGE_URL}sw.js" -o /dev/null

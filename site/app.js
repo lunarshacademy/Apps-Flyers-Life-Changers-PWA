@@ -236,8 +236,8 @@ function render() {
 let uploadVersion = 0;
 async function selectPhoto(file) {
   if (!file) return;
-  if (!["image/jpeg","image/png","image/webp","image/avif"].includes(file.type)) {
-    $("status").textContent = "Choisissez une image JPG, PNG, WebP ou AVIF.";
+  if (file.type && !file.type.startsWith("image/")) {
+    $("status").textContent = "Choisissez un fichier image.";
     return;
   }
   const version = ++uploadVersion;
@@ -308,6 +308,7 @@ function loadTemplate(template) {
   loading.hidden=false;
   loading.textContent="Chargement du modèle…";
   init(template).catch(() => {
+    loading.hidden=false;
     loading.textContent="Impossible de charger le modèle. Actualisez la page pour réessayer.";
     $("status").textContent = "Chargement du modèle impossible.";
   });

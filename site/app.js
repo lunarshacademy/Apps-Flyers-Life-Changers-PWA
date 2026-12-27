@@ -96,8 +96,8 @@ async function init(template=activeTemplate) {
   ready=false;
   flagLoading=false;
   updateButton();
-  const [black, white, flagMapImage] = await Promise.all([
-    loadImage(template.base), loadImage(template.photoMask), loadImage(template.flagMask),
+  const [black, photoMask, flagMapImage] = await Promise.all([
+    loadImage(template.base), loadImage(template.photoAlpha), loadImage(template.flagMask),
     document.fonts.load(template.name.size + "px " + template.name.font)
   ]);
   if (request !== templateRequest) return;
@@ -114,28 +114,13 @@ async function init(template=activeTemplate) {
   mapCtx.drawImage(flagMapImage, 0, 0);
   flagMap = mapCtx.getImageData(0, 0, f.width, f.height).data;
   flagEdge = prepareFlagEdge(flagMap,f.width,f.height);
-  const wctx = surface().getContext("2d", {willReadFrequently:true});
-  wctx.drawImage(white, 0, 0);
-  const w = wctx.getImageData(0, 0, SIZE, SIZE);
+  if (!template.bounds) throw new Error("Dimensions du modèle indisponibles.");
+  bounds = template.bounds;
   const mctx = mask.getContext("2d");
-  const m = mctx.createImageData(SIZE, SIZE);
-  let left = SIZE, top = SIZE, right = 0, bottom = 0;
-  for (let y = 0; y < SIZE; y++) {
-    for (let x = 0; x < SIZE; x++) {
-      const i = (y * SIZE + x) * 4;
-      const a = Math.max(0, Math.min(255, Math.round(((w.data[i]-b.data[i]) + (w.data[i+1]-b.data[i+1]) + (w.data[i+2]-b.data[i+2])) / 3)));
-      m.data[i] = m.data[i+1] = m.data[i+2] = 255;
-      m.data[i+3] = a;
-      if (a > 10) {
-        left = Math.min(left,x); right = Math.max(right,x);
-        top = Math.min(top,y); bottom = Math.max(bottom,y);
-      }
-    }
-  }
-  if (right <= left) throw new Error("Masque du modèle indisponible.");
-  bounds = {left, top, width:right-left+1, height:bottom-top+1};
-  mctx.putImageData(m, 0, 0);
+  mctx.clearRect(0, 0, SIZE, SIZE);
+  mctx.drawImage(photoMask, 0, 0);
   ready = true;
+  document.getElementById("model-loading").hidden = true;
   render();
   countrySelect.dispatchEvent(new Event("change"));
 }
@@ -319,7 +304,11 @@ $("download").addEventListener("click", () => {
   }, "image/jpeg", 0.96);
 });
 function loadTemplate(template) {
+  const loading=document.getElementById("model-loading");
+  loading.hidden=false;
+  loading.textContent="Chargement du modèle…";
   init(template).catch(() => {
+    loading.textContent="Impossible de charger le modèle. Actualisez la page pour réessayer.";
     $("status").textContent = "Chargement du modèle impossible.";
   });
 }
